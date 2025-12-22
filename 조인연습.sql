@@ -236,15 +236,14 @@ from city
 order by population desc limit 10) as a
 inner join country as b on a.countrycode = b.code;
 -- 3)
+-- 조인
 select countrylanguage.LANGUAGE, country.*
 from countrylanguage
 inner join country
 on countrylanguage.countrycode = country.code
 where countrylanguage.LANGUAGE = 'english';
 
-SELECT * from country;
-SELECT * from countrylanguage;
-
+-- 서브쿼리
 select *
 from country
 where code
@@ -279,3 +278,71 @@ select * from inventory;
 select * from category;
 select * from payment;
 
+WITH cte_film (film_id, title, category_name)
+AS (
+  SELECT a.film_id, a.title, c.name as category_name
+  FROM film AS a
+  INNER JOIN film_category AS b ON a.film_id = b.film_id
+  INNER JOIN category AS c ON b.category_id = c.category_id
+), cte_payment (customer_id, amount, film_id)
+AS (
+  SELECT a.customer_id, b.amount, c.film_id
+  FROM rental AS a
+INNER JOIN payment AS b on a.rental_id = b.rental_id
+INNER JOIN inventory AS c ON a.inventory_id = c.inventory_id
+) 
+SELECT
+a.customer_id, a.first_name, a.last_name,
+c.category_name,
+COUNT(*) as rental_count,
+sum(b.amount) AS amount
+from customer as A
+INNER JOIN cte_payment as b on a.customer_id = b.customer_id
+INNER JOIN cte_film as c on b.film_id = c.film_id
+GROUP BY a.customer_id, a.first_name, a.last_name, c.category_name
+ORDER BY a.customer_id;
+
+use sakila;
+
+-- 6)
+
+DROP TABLE IF EXISTS emp;
+CREATE TABLE emp
+(
+employee_id int NOT NULL PRIMARY KEY,
+employee_name varchar(50) NOT NULL,
+manager_id int NULL
+);
+
+INSERT INTO emp VALUES (101, '이지연', NULL);
+INSERT INTO emp VALUES (102, '강정훈', 101);
+INSERT INTO emp VALUES (103, '임도환', 101);
+INSERT INTO emp VALUES (104, '민가영', 102);
+INSERT INTO emp VALUES (105, '김민찬', 102);
+INSERT INTO emp VALUES (106, '장미선', 103);
+INSERT INTO emp VALUES (107, '김시영', 103);
+INSERT INTO emp VALUES (108, '이재윤', 105);
+INSERT INTO emp VALUES (109, '오하나', 105);
+INSERT INTO emp VALUES (110, '심성우', 106);
+
+SELECT * FROM emp;
+
+WITH RECURSIVE cte_emp (employee_id, employee_name, manager_id, employee_level)
+AS
+(
+    SELECT
+        employee_id, employee_name, manager_id, 1 as employee_level
+    FROM emp
+    WHERE manager_id IS NULL
+
+UNION ALL
+
+SELECT
+    e.employee_id, e.employee_name, e.manager_id, r.employee_level + 1
+FROM emp AS e
+INNER JOIN cte_emp AS r ON e.manager_id = r.employee_id  )
+SELECT
+    employee_name, employee_level,
+    (SELECT employee_name FROM emp WHERE employee_id = cte_emp.manager_id) AS Manager
+FROM cte_emp
+ORDER BY employee_level, manager_id;
